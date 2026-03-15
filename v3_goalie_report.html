@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goalie Coach AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#F8F8F7;
+  --surface:#FFFFFF;
+  --surface-alt:#F1F1EF;
+  --border:#E4E4E2;
+  --border-strong:#D4D4D2;
+  --text-1:#1A1A19;
+  --text-2:#6B6B6A;
+  --text-3:#9B9B9A;
+  --accent:#0D7C66;
+  --accent-bg:rgba(13,124,102,.06);
+  --accent-border:rgba(13,124,102,.2);
+  --green:#16A34A;
+  --green-bg:rgba(22,163,74,.08);
+  --amber:#D97706;
+  --amber-bg:rgba(217,119,6,.08);
+  --red:#DC2626;
+  --red-bg:rgba(220,38,38,.08);
+  --sans:'Inter',system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,'SF Mono',Menlo,monospace;
+}
+html{font-size:14px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{font-family:var(--sans);background:var(--bg);color:var(--text-1);line-height:1.5;min-height:100vh}
+
+/* ── HEADER ── */
+.header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  height:52px;
+  display:flex;
+  align-items:center;
+  padding:0 24px;
+  position:sticky;top:0;z-index:100;
+}
+.header .brand{
+  font-weight:800;
+  font-size:.85rem;
+  letter-spacing:-.02em;
+  color:var(--text-1);
+  margin-right:32px;
+  display:flex;align-items:center;gap:8px;
+}
+.header .brand .mark{
+  width:20px;height:20px;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+}
+.header .brand .mark svg{width:12px;height:12px;fill:white}
+.tab-nav{display:flex;gap:0;height:100%}
+.tab-btn{
+  padding:0 16px;
+  font-size:.8rem;
+  font-weight:500;
+  color:var(--text-3);
+  background:none;border:none;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:color .15s,border-color .15s;
+  height:100%;
+  display:flex;align-items:center;
+}
+.tab-btn:hover{color:var(--text-2)}
+.tab-btn.active{color:var(--text-1);border-bottom-color:var(--accent)}
+.header .spacer{flex:1}
+.header .meta{
+  font-size:.72rem;
+  color:var(--text-3);
+  display:flex;align-items:center;gap:16px;
+}
+.header .meta span{display:flex;align-items:center;gap:4px}
+.header .meta .label{font-weight:600;color:var(--text-2);text-transform:uppercase;font-size:.6rem;letter-spacing:.06em}
+
+/* ── CONTENT AREA ── */
+.wrap{max-width:1360px;margin:0 auto;padding:24px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── SESSION TAB ── */
+.session-layout{display:grid;grid-template-columns:1fr 380px;gap:1px;background:var(--border);border:1px solid var(--border)}
+.session-viewer{background:var(--surface);padding:0;position:relative;min-height:420px;display:flex;flex-direction:column}
+.session-context{background:var(--surface);padding:0;display:flex;flex-direction:column}
+.viewer-main{flex:1;display:flex;align-items:center;justify-content:center;background:var(--surface-alt);position:relative;overflow:hidden}
+.viewer-main .clip-overlay{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;color:var(--text-3);
+}
+.viewer-main .timestamp-badge{
+  position:absolute;top:16px;left:16px;
+  font-size:.65rem;font-family:var(--mono);
+  font-weight:600;
+  background:rgba(0,0,0,.7);
+  color:white;
+  padding:4px 10px;
+}
+.viewer-main .play-btn{
+  width:56px;height:56px;
+  border:2px solid rgba(0,0,0,.15);
+  background:rgba(255,255,255,.9);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:transform .15s;
+}
+.viewer-main .play-btn:hover{transform:scale(1.05)}
+.viewer-main .play-btn svg{width:20px;height:20px;fill:var(--text-1);margin-left:2px}
+
+.viewer-bottom{
+  padding:12px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--border);
+  background:var(--surface);
+}
+.viewer-bottom .clip-name{font-weight:700;font-size:.85rem}
+.viewer-bottom .clip-time{font-size:.7rem;font-family:var(--mono);color:var(--text-3)}
+
+/* ── CONTEXT PANEL ── */
+.ctx-section{padding:20px;border-bottom:1px solid var(--border)}
+.ctx-section:last-child{border-bottom:none}
+.ctx-label{
+  font-size:.6rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--text-3);
+  margin-bottom:10px;
+}
+.ctx-assessment{
+  display:inline-flex;
+  align-items:center;gap:6px;
+  font-size:.72rem;
+  font-weight:600;
+  padding:4px 10px;
+  background:var(--green-bg);
+  color:var(--green);
+  margin-bottom:12px;
+}
+.ctx-assessment .dot{width:5px;height:5px;background:currentColor}
+.ctx-text{font-size:.82rem;color:var(--text-2);line-height:1.65}
+.ctx-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ctx-metric{
+  padding:12px;
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+}
+.ctx-metric .cm-label{font-size:.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:4px}
+.ctx-metric .cm-value{font-size:1.1rem;font-weight:700;font-family:var(--mono);letter-spacing:-.02em}
+
+.scout-note{
+  padding:12px 16px;
+  border-left:2px solid var(--accent);
+  background:var(--accent-bg);
+}
+.scout-note p{font-size:.78rem;color:var(--text-2);line-height:1.6;font-style:italic}
+
+/* ── FILMSTRIP ── */
+.filmstrip{
+  margin-top:20px;
+  display:flex;
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+}
+.film-thumb{
+  flex:1;
+  background:var(--surface);
+  padding:14px 16px;
+  cursor:pointer;
+  transition:background .12s;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  border-bottom:2px solid transparent;
+}
+.film-thumb:hover{background:var(--surface-alt)}
+.film-thumb.active{background:var(--accent-bg);border-bottom-color:var(--accent)}
+.film-thumb .ft-id{font-size:.6rem;font-weight:700;color:var(--accent);font-family:var(--mono);text-transform:uppercase}
+.film-thumb .ft-name{font-size:.78rem;font-weight:600}
+.film-thumb .ft-time{font-size:.65rem;color:var(--text-3);font-family:var(--mono)}
+.film-thumb .ft-score{font-size:.7rem;font-weight:700;color:var(--green);margin-top:2px}
+
+/* ── REPORT TAB ── */
+.report-header{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  margin-bottom:20px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.report-header h2{font-size:1.2rem;font-weight:800;letter-spacing:-.025em}
+.report-header .rh-sub{font-size:.75rem;color:var(--text-3);margin-top:2px}
+.report-score{text-align:right}
+.report-score .rs-num{font-size:2.4rem;font-weight:900;letter-spacing:-.04em;color:var(--accent);line-height:1}
+.report-score .rs-label{font-size:.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin-top:2px}
+
+/* Metric Row */
+.metric-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:24px}
+.mr-cell{background:var(--surface);padding:14px 16px}
+.mr-cell .mr-label{font-size:.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:4px}
+.mr-cell .mr-val{font-size:1.25rem;font-weight:700;font-family:var(--mono);letter-spacing:-.02em}
+.mr-cell .mr-delta{font-size:.62rem;font-weight:600;margin-top:2px}
+.mr-delta.up{color:var(--green)}
+.mr-delta.down{color:var(--red)}
+
+/* Chart Grid */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:24px}
+.chart-cell{background:var(--surface);padding:20px}
+.chart-cell .cc-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin-bottom:12px}
+
+/* Goal View */
+.goal-view{position:relative;width:100%;aspect-ratio:2.2/1;background:#FAFAF9;border:1px solid var(--border);overflow:hidden}
+.goal-frame{position:absolute;top:6%;left:8%;right:8%;bottom:10%;border:2px solid var(--border-strong)}
+.goal-crossbar{position:absolute;top:6%;left:8%;right:8%;height:2px;background:var(--border-strong)}
+.goal-post-l{position:absolute;top:6%;left:8%;bottom:10%;width:2px;background:var(--border-strong)}
+.goal-post-r{position:absolute;top:6%;right:8%;bottom:10%;width:2px;background:var(--border-strong)}
+.goal-net{
+  position:absolute;top:6%;left:8%;right:8%;bottom:10%;
+  background:repeating-linear-gradient(90deg,transparent,transparent 11%,var(--border) 11%,var(--border) 11.5%),
+  repeating-linear-gradient(0deg,transparent,transparent 18%,var(--border) 18%,var(--border) 19%);
+  opacity:.4;
+}
+.goal-label{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:.5rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3)}
+.shot-dot{
+  position:absolute;
+  width:16px;height:16px;
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.5rem;font-weight:700;color:white;font-family:var(--mono);
+}
+.shot-dot.save{background:var(--green)}
+.shot-dot.goal{background:var(--red)}
+
+/* Section Header */
+.sec-head{
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:12px;padding-top:4px;
+}
+.sec-head h3{font-size:.85rem;font-weight:700}
+.sec-head .badge{font-size:.52rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border:1px solid var(--border);color:var(--text-3)}
+.sec-head .line{flex:1;height:1px;background:var(--border)}
+
+/* Comparison Table */
+.cmp-table{width:100%;border-collapse:collapse;border:1px solid var(--border);margin-bottom:24px}
+.cmp-table th,.cmp-table td{padding:10px 14px;text-align:left;border:1px solid var(--border);font-size:.75rem}
+.cmp-table th{background:var(--surface-alt);font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}
+.cmp-table td{background:var(--surface)}
+.cmp-table .name{font-weight:600;color:var(--text-1)}
+.cmp-table .hi{color:var(--accent);font-weight:700}
+
+/* Scout Cards */
+.scout-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:24px}
+.scout-card{background:var(--surface);padding:24px}
+.scout-card .sc-type{
+  font-size:.55rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  padding:3px 8px;display:inline-block;margin-bottom:10px;
+}
+.scout-card .sc-type.strength{color:var(--green);border:1px solid rgba(22,163,74,.25);background:var(--green-bg)}
+.scout-card .sc-type.develop{color:var(--amber);border:1px solid rgba(217,119,6,.25);background:var(--amber-bg)}
+.scout-card h4{font-size:.92rem;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
+.scout-card p{font-size:.78rem;color:var(--text-2);line-height:1.65}
+
+/* Bio Table */
+.bio-tbl{width:100%;border-collapse:collapse;border:1px solid var(--border);margin-bottom:24px}
+.bio-tbl th,.bio-tbl td{padding:9px 14px;text-align:left;border:1px solid var(--border);font-size:.73rem}
+.bio-tbl th{background:var(--surface-alt);font-size:.56rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}
+.bio-tbl td{background:var(--surface)}
+.bio-tbl .nm{font-weight:600}
+.status-ind{display:inline-flex;align-items:center;gap:5px;font-size:.72rem}
+.status-ind .dot{width:5px;height:5px}
+.status-ind .dot.grn{background:var(--green)}
+.status-ind .dot.amb{background:var(--amber)}
+.bio-tbl .spark-cell{min-width:90px}
+.bio-tbl .spark-cell canvas{width:100%!important;height:24px!important}
+
+/* Progression */
+.prog-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:24px}
+.prog-cell{background:var(--surface);padding:14px;text-align:center}
+.prog-cell .p-session{font-size:.55rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin-bottom:4px}
+.prog-cell .p-score{font-size:1.4rem;font-weight:800;font-family:var(--mono)}
+.prog-cell .p-date{font-size:.6rem;color:var(--text-3);margin-top:2px}
+.prog-cell.current{border-bottom:2px solid var(--accent);background:var(--accent-bg)}
+
+/* ── TRAINING TAB ── */
+.ai-diagnosis{
+  padding:20px;
+  border:1px solid var(--accent-border);
+  background:var(--accent-bg);
+  margin-bottom:20px;
+}
+.ai-diagnosis .label{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ai-diagnosis p{font-size:.82rem;color:var(--text-2);line-height:1.6}
+
+.drill-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:24px}
+.drill-card{background:var(--surface);padding:20px;display:flex;flex-direction:column;gap:8px;transition:background .1s}
+.drill-card:hover{background:var(--surface-alt)}
+.drill-card .dc-code{font-size:.62rem;font-weight:700;font-family:var(--mono);color:var(--accent)}
+.drill-card .dc-name{font-size:.88rem;font-weight:700}
+.drill-card .dc-desc{font-size:.75rem;color:var(--text-2);line-height:1.6}
+.drill-card .dc-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.drill-card .dc-tags span{font-size:.52rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 7px;border:1px solid var(--border);color:var(--text-3)}
+.drill-card .dc-diff{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding-top:10px;margin-top:8px;border-top:1px solid var(--border)}
+.dc-diff.hard{color:var(--red)}
+.dc-diff.med{color:var(--amber)}
+
+.sched-tbl{width:100%;border-collapse:collapse;border:1px solid var(--border)}
+.sched-tbl th,.sched-tbl td{padding:10px 14px;text-align:left;border:1px solid var(--border);font-size:.75rem}
+.sched-tbl th{background:var(--surface-alt);font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}
+.sched-tbl td{background:var(--surface)}
+.sched-tbl .active-day{background:var(--accent-bg);font-weight:600}
+
+/* ── FOOTER ── */
+.app-footer{
+  margin-top:8px;
+  padding:16px 0;
+  border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;
+  font-size:.65rem;color:var(--text-3);
+}
+
+/* ── ANIMATIONS ── */
+.fade-up{opacity:0;transform:translateY(6px);animation:fadeUp .35s ease forwards}
+@keyframes fadeUp{to{opacity:1;transform:none}}
+.fade-up:nth-child(2){animation-delay:.06s}
+.fade-up:nth-child(3){animation-delay:.12s}
+.fade-up:nth-child(4){animation-delay:.18s}
+.fade-up:nth-child(5){animation-delay:.24s}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border-strong)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></div>
+    Goalie Coach AI
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="session">Session</button>
+    <button class="tab-btn" data-tab="report">Report</button>
+    <button class="tab-btn" data-tab="training">Training</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="meta">
+    <span><span class="label">Keeper</span> #19</span>
+    <span><span class="label">Date</span> Mar 15, 2026</span>
+    <span><span class="label">Match</span> POC-001</span>
+    <span><span class="label">Engine</span> Gemini 3 Pro</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ═══════ SESSION TAB ═══════ -->
+<div class="tab-panel active" id="panel-session">
+  <div class="session-layout fade-up">
+    <div class="session-viewer">
+      <div class="viewer-main" id="viewerMain">
+        <span class="timestamp-badge" id="viewerTimestamp">00:08 – 00:13</span>
+        <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+      </div>
+      <div class="viewer-bottom">
+        <span class="clip-name" id="viewerName">1v1 Encounter</span>
+        <span class="clip-time" id="viewerTime">08s – 13s · 5s duration</span>
+      </div>
+    </div>
+    <div class="session-context" id="contextPanel">
+      <div class="ctx-section">
+        <div class="ctx-label">Assessment</div>
+        <div class="ctx-assessment" id="ctxAssessment"><span class="dot"></span> High-Quality Save</div>
+        <p class="ctx-text" id="ctxText">Keeper effectively closes down the angle by rushing the attacker at the edge of the 6-yard box. Maintained a low "ready" posture and transitioned into a textbook spread-block. Zero hesitation on the initial trigger — the commitment was immediate and decisive.</p>
+      </div>
+      <div class="ctx-section">
+        <div class="ctx-label">Metrics</div>
+        <div class="ctx-metrics" id="ctxMetrics">
+          <div class="ctx-metric"><div class="cm-label">Reaction Time</div><div class="cm-value">0.28s</div></div>
+          <div class="ctx-metric"><div class="cm-label">Close-down Speed</div><div class="cm-value">6.2 m/s</div></div>
+          <div class="ctx-metric"><div class="cm-label">Angle Reduction</div><div class="cm-value">78%</div></div>
+          <div class="ctx-metric"><div class="cm-label">Score</div><div class="cm-value">5.0</div></div>
+        </div>
+      </div>
+      <div class="ctx-section">
+        <div class="ctx-label">Coach's Note</div>
+        <div class="scout-note" id="ctxNote">
+          <p>Elite-level aggression for this age group. The 6.2 m/s close-down speed is 92nd percentile. Continue reinforcing this instant-trigger behavior — it's the most translatable skill to higher levels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filmstrip -->
+  <div class="filmstrip fade-up" id="filmstrip">
+    <div class="film-thumb active" data-clip="0">
+      <span class="ft-id">C-01</span>
+      <span class="ft-name">1v1 Encounter</span>
+      <span class="ft-time">00:08 – 00:13</span>
+      <span class="ft-score">5.0</span>
+    </div>
+    <div class="film-thumb" data-clip="1">
+      <span class="ft-id">C-02</span>
+      <span class="ft-name">Positioning & Shot Stop</span>
+      <span class="ft-time">00:05 – 00:10</span>
+      <span class="ft-score">4.0</span>
+    </div>
+    <div class="film-thumb" data-clip="2">
+      <span class="ft-id">C-03</span>
+      <span class="ft-name">High-Ball Claim</span>
+      <span class="ft-time">00:02 – 00:07</span>
+      <span class="ft-score">4.0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ REPORT TAB ═══════ -->
+<div class="tab-panel" id="panel-report">
+  <div class="report-header fade-up">
+    <div>
+      <h2>Session Report — Goalie #19</h2>
+      <div class="rh-sub">Alpha Test · Desktop Soccer Footage · 3 Clips Analyzed · Mar 15, 2026</div>
+    </div>
+    <div class="report-score">
+      <div class="rs-num">88</div>
+      <div class="rs-label">Overall Score</div>
+    </div>
+  </div>
+
+  <div class="metric-row fade-up">
+    <div class="mr-cell"><div class="mr-label">Save Rate</div><div class="mr-val">100%</div><div class="mr-delta up">3/3 attempts</div></div>
+    <div class="mr-cell"><div class="mr-label">Avg Reaction</div><div class="mr-val">0.34s</div><div class="mr-delta up">↓ 0.08s vs avg</div></div>
+    <div class="mr-cell"><div class="mr-label">Positioning</div><div class="mr-val">91</div><div class="mr-delta up">↑ 4 pts</div></div>
+    <div class="mr-cell"><div class="mr-label">Aerial Wins</div><div class="mr-val">1/1</div><div class="mr-delta up">100%</div></div>
+    <div class="mr-cell"><div class="mr-label">Distribution</div><div class="mr-val">82</div><div class="mr-delta down">↓ 2 pts</div></div>
+  </div>
+
+  <div class="sec-head fade-up"><h3>Skill Profile & Goal View</h3><span class="badge">Analytics</span><span class="line"></span></div>
+  <div class="chart-grid fade-up">
+    <div class="chart-cell">
+      <div class="cc-title">Skill Radar — Session vs. Baseline</div>
+      <canvas id="radarChart"></canvas>
+    </div>
+    <div class="chart-cell">
+      <div class="cc-title">Goal View — Shots Faced</div>
+      <div class="goal-view" id="goalView">
+        <div class="goal-frame"></div>
+        <div class="goal-net"></div>
+        <span class="goal-label">Goal Face · 7.32m × 2.44m</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-head fade-up"><h3>Scout Report</h3><span class="badge">AI Analysis</span><span class="line"></span></div>
+  <div class="scout-row fade-up">
+    <div class="scout-card">
+      <span class="sc-type strength">Key Strength</span>
+      <h4>Proactive Aggression</h4>
+      <p>In 1v1 situations, this goalkeeper shows zero hesitation. They effectively "shorten the field" for the striker, forcing a rushed decision. The close-down speed of 6.2 m/s sits in the 92nd percentile for this age group. This is an elite instinct — the kind that separates academy-level keepers from recreational ones.</p>
+    </div>
+    <div class="scout-card">
+      <span class="sc-type develop">Area to Develop</span>
+      <h4>Lateral Explosion</h4>
+      <p>Current lateral launch velocity sits at 3.1 m/s — the age-group benchmark is 3.8 m/s. The biomechanical data shows a 140ms delay between the set step and full extension. Working on plyometric power (lateral bounds, depth jumps) will convert "solid saves" into "spectacular fingertip saves" at the far corners.</p>
+    </div>
+  </div>
+
+  <div class="sec-head fade-up"><h3>Peer Comparison</h3><span class="badge">Benchmarks</span><span class="line"></span></div>
+  <table class="cmp-table fade-up">
+    <thead><tr><th>Metric</th><th>Goalie #19</th><th>Age Group Avg</th><th>Elite Benchmark</th><th>Percentile</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Reaction Time</td><td class="hi">0.34s</td><td>0.42s</td><td>0.28s</td><td class="hi">82nd</td></tr>
+      <tr><td class="name">Save %</td><td class="hi">100%</td><td>68%</td><td>82%</td><td class="hi">97th</td></tr>
+      <tr><td class="name">Positioning Score</td><td class="hi">91</td><td>74</td><td>89</td><td class="hi">90th</td></tr>
+      <tr><td class="name">1v1 Close-down (m/s)</td><td class="hi">6.2</td><td>4.8</td><td>6.5</td><td class="hi">92nd</td></tr>
+      <tr><td class="name">Lateral Velocity (m/s)</td><td>3.1</td><td>3.0</td><td>3.8</td><td>54th</td></tr>
+      <tr><td class="name">Aerial Claim Rate</td><td class="hi">100%</td><td>62%</td><td>85%</td><td class="hi">96th</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sec-head fade-up"><h3>Biomechanical Analysis</h3><span class="badge">Pose Estimation</span><span class="line"></span></div>
+  <table class="bio-tbl fade-up">
+    <thead><tr><th>Metric</th><th>Clip 1</th><th>Clip 2</th><th>Clip 3</th><th>Session Avg</th><th>Status</th><th style="min-width:90px">Trend</th></tr></thead>
+    <tbody id="bioBody"></tbody>
+  </table>
+
+  <div class="sec-head fade-up"><h3>Session Progression</h3><span class="badge">5-Session Trend</span><span class="line"></span></div>
+  <div class="prog-row fade-up">
+    <div class="prog-cell"><div class="p-session">Session 1</div><div class="p-score" style="color:var(--amber)">71</div><div class="p-date">Feb 12</div></div>
+    <div class="prog-cell"><div class="p-session">Session 2</div><div class="p-score" style="color:var(--amber)">75</div><div class="p-date">Feb 19</div></div>
+    <div class="prog-cell"><div class="p-session">Session 3</div><div class="p-score" style="color:var(--green)">82</div><div class="p-date">Feb 28</div></div>
+    <div class="prog-cell"><div class="p-session">Session 4</div><div class="p-score" style="color:var(--green)">84</div><div class="p-date">Mar 7</div></div>
+    <div class="prog-cell current"><div class="p-session">Current</div><div class="p-score" style="color:var(--accent)">88</div><div class="p-date">Mar 15</div></div>
+  </div>
+</div>
+
+<!-- ═══════ TRAINING TAB ═══════ -->
+<div class="tab-panel" id="panel-training">
+  <div class="ai-diagnosis fade-up">
+    <div class="label"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg> AI Training Diagnosis</div>
+    <p>Based on this session's biomechanical data, Goalie #19's primary development gap is <strong>lateral launch velocity</strong> (3.1 m/s vs. 3.8 m/s benchmark). The 140ms set-to-dive delay indicates undertrained plyometric explosive power in the lateral plane. Secondary focus: maintaining the elite 1v1 closing speed and building aerial confidence. The following 3-drill protocol targets these specific gaps.</p>
+  </div>
+
+  <div class="sec-head fade-up"><h3>Prescribed Drills</h3><span class="badge">AI Recommended</span><span class="line"></span></div>
+  <div class="drill-grid fade-up">
+    <div class="drill-card">
+      <span class="dc-code">D-04</span>
+      <span class="dc-name">The Charging Lion</span>
+      <span class="dc-desc">1v1 closing speed drill. Simulates breakaway scenarios from varying distances. Focus on trigger timing, body shape during approach, and spread-block execution at contact point.</span>
+      <div class="dc-tags"><span>Speed</span><span>1v1</span><span>Decision</span></div>
+      <span class="dc-diff hard">Advanced</span>
+    </div>
+    <div class="drill-card">
+      <span class="dc-code">P-12</span>
+      <span class="dc-name">Lateral Box Jumps</span>
+      <span class="dc-desc">Plyometric lateral explosion drill. Alternating single-leg bounds over 30cm boxes with immediate dive simulation. Directly targets the weak lateral launch velocity.</span>
+      <div class="dc-tags"><span>Plyometrics</span><span>Power</span><span>Agility</span></div>
+      <span class="dc-diff med">Intermediate</span>
+    </div>
+    <div class="drill-card">
+      <span class="dc-code">H-02</span>
+      <span class="dc-name">Cross Collision</span>
+      <span class="dc-desc">High-ball claiming under physical pressure. Coach delivers crosses while training partners contest aerially. Develops timing, assertive jump path, and catch security in traffic.</span>
+      <div class="dc-tags"><span>Aerial</span><span>Handling</span><span>Contact</span></div>
+      <span class="dc-diff med">Intermediate</span>
+    </div>
+  </div>
+
+  <div class="sec-head fade-up"><h3>Weekly Schedule</h3><span class="badge">Recommended</span><span class="line"></span></div>
+  <table class="sched-tbl fade-up">
+    <thead><tr><th>Day</th><th>Focus</th><th>Drill</th><th>Duration</th><th>Intensity</th></tr></thead>
+    <tbody>
+      <tr><td>Monday</td><td>Recovery + Film Review</td><td>—</td><td>30 min</td><td>Low</td></tr>
+      <tr class="active-day"><td>Tuesday</td><td>Lateral Power</td><td>P-12 Lateral Box Jumps</td><td>45 min</td><td>High</td></tr>
+      <tr><td>Wednesday</td><td>1v1 Sharpness</td><td>D-04 The Charging Lion</td><td>40 min</td><td>High</td></tr>
+      <tr><td>Thursday</td><td>Active Recovery</td><td>—</td><td>20 min</td><td>Low</td></tr>
+      <tr class="active-day"><td>Friday</td><td>Aerial + Handling</td><td>H-02 Cross Collision</td><td>45 min</td><td>Medium</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- FOOTER -->
+<div class="app-footer">
+  <span>Goalie Coach AI v3.0.0 · Gemini 3 Pro · Generated Mar 15, 2026 19:28 EDT</span>
+  <span>Confidential · Internal Use Only</span>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ── TAB SWITCHING ──
+const tabs = document.querySelectorAll('.tab-btn');
+const panels = document.querySelectorAll('.tab-panel');
+tabs.forEach(btn => {
+  btn.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    panels.forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── CLIP DATA ──
+const clips = [
+  {
+    id: 'C-01', name: '1v1 Encounter', time: '00:08 – 00:13', dur: '08s – 13s · 5s duration',
+    assessment: 'High-Quality Save', assessmentClass: 'green',
+    text: 'Keeper effectively closes down the angle by rushing the attacker at the edge of the 6-yard box. Maintained a low "ready" posture and transitioned into a textbook spread-block. Zero hesitation on the initial trigger — the commitment was immediate and decisive.',
+    metrics: [
+      { label: 'Reaction Time', value: '0.28s' },
+      { label: 'Close-down Speed', value: '6.2 m/s' },
+      { label: 'Angle Reduction', value: '78%' },
+      { label: 'Score', value: '5.0' }
+    ],
+    note: 'Elite-level aggression for this age group. The 6.2 m/s close-down speed is 92nd percentile. Continue reinforcing this instant-trigger behavior — it\'s the most translatable skill to higher levels.'
+  },
+  {
+    id: 'C-02', name: 'Positioning & Shot Stop', time: '00:05 – 00:10', dur: '05s – 10s · 5s duration',
+    assessment: 'Solid Handling', assessmentClass: 'green',
+    text: 'Starting position was 2 yards off the goal line, allowing for optimal coverage of both near post and central shot angles. Clean catch with "W" hand shape — fully absorbed impact with no rebounds. Controlled small steps maintained balance throughout the set position.',
+    metrics: [
+      { label: 'Reaction Time', value: '0.36s' },
+      { label: 'Positional Score', value: '94/100' },
+      { label: 'Catch Security', value: '100%' },
+      { label: 'Score', value: '4.0' }
+    ],
+    note: 'Textbook positioning — 2 yards off the line is the sweet spot for this type of central shot. The W-grip catch showed excellent hand strength. Next step: test this positioning discipline against angled shots from wide.'
+  },
+  {
+    id: 'C-03', name: 'High-Ball Claim', time: '00:02 – 00:07', dur: '02s – 07s · 5s duration',
+    assessment: 'Safe Claim', assessmentClass: 'green',
+    text: 'Successfully identified the flight of the cross early and adjusted footwork rapidly to meet the ball at its zenith. High-point catch while maintaining spatial awareness of surrounding players. Dominant body positioning through an assertive forward jump path.',
+    metrics: [
+      { label: 'Reaction Time', value: '0.38s' },
+      { label: 'Jump Height', value: '0.48m' },
+      { label: 'Catch Height', value: '2.31m' },
+      { label: 'Score', value: '4.0' }
+    ],
+    note: 'Good aerial authority. The forward jump path is key — it shows intent to claim rather than react. Work on calling "keeper!" earlier to establish verbal authority before the physical claim.'
+  }
+];
+
+// ── FILMSTRIP INTERACTION ──
+const filmstrip = document.getElementById('filmstrip');
+filmstrip.addEventListener('click', (e) => {
+  const thumb = e.target.closest('.film-thumb');
+  if (!thumb) return;
+  const idx = parseInt(thumb.dataset.clip);
+  const clip = clips[idx];
+  document.querySelectorAll('.film-thumb').forEach(t => t.classList.remove('active'));
+  thumb.classList.add('active');
+  document.getElementById('viewerTimestamp').textContent = clip.time;
+  document.getElementById('viewerName').textContent = clip.name;
+  document.getElementById('viewerTime').textContent = clip.dur;
+  document.getElementById('ctxAssessment').innerHTML = '<span class="dot"></span> ' + clip.assessment;
+  document.getElementById('ctxText').textContent = clip.text;
+  const metricsHtml = clip.metrics.map(m =>
+    '<div class="ctx-metric"><div class="cm-label">' + m.label + '</div><div class="cm-value">' + m.value + '</div></div>'
+  ).join('');
+  document.getElementById('ctxMetrics').innerHTML = metricsHtml;
+  document.getElementById('ctxNote').innerHTML = '<p>' + clip.note + '</p>';
+});
+
+// ── RADAR CHART ──
+const rCtx = document.getElementById('radarChart').getContext('2d');
+new Chart(rCtx, {
+  type: 'radar',
+  data: {
+    labels: ['Reflexes', 'Positioning', 'Aerial', '1v1 Closing', 'Distribution', 'Communication'],
+    datasets: [
+      {
+        label: 'This Session',
+        data: [88, 91, 85, 95, 82, 78],
+        backgroundColor: 'rgba(13,124,102,.08)',
+        borderColor: '#0D7C66',
+        borderWidth: 2,
+        pointBackgroundColor: '#0D7C66',
+        pointRadius: 3,
+      },
+      {
+        label: 'Baseline',
+        data: [80, 87, 80, 90, 84, 76],
+        backgroundColor: 'rgba(155,155,154,.05)',
+        borderColor: '#D4D4D2',
+        borderWidth: 1.5,
+        borderDash: [4, 4],
+        pointBackgroundColor: '#D4D4D2',
+        pointRadius: 2,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      r: {
+        beginAtZero: true, max: 100,
+        ticks: { stepSize: 20, color: '#D4D4D2', backdropColor: 'transparent', font: { family: 'var(--mono)', size: 9 } },
+        grid: { color: '#E4E4E2' },
+        angleLines: { color: '#E4E4E2' },
+        pointLabels: { color: '#6B6B6A', font: { family: "'Inter'", size: 11, weight: '500' } }
+      }
+    },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#6B6B6A', font: { family: "'Inter'", size: 11 }, boxWidth: 12, boxHeight: 2, padding: 16 }
+      }
+    }
+  }
+});
+
+// ── GOAL VIEW ──
+(function() {
+  const gv = document.getElementById('goalView');
+  const shots = [
+    { x: 25, y: 55, type: 'save', label: '1' },
+    { x: 50, y: 40, type: 'save', label: '2' },
+    { x: 40, y: 25, type: 'save', label: '3' },
+  ];
+  shots.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'shot-dot ' + s.type;
+    el.style.left = s.x + '%';
+    el.style.top = s.y + '%';
+    el.textContent = s.label;
+    gv.appendChild(el);
+  });
+})();
+
+// ── BIOMECHANICS TABLE ──
+(function() {
+  const body = document.getElementById('bioBody');
+  const metrics = [
+    { name: 'Knee Flexion Angle', c1: '142°', c2: '138°', c3: '145°', avg: '141.7°', status: 'grn', statusText: 'Optimal', trend: [135, 138, 140, 139, 142] },
+    { name: 'Hip Hinge Depth', c1: '34cm', c2: '31cm', c3: '28cm', avg: '31cm', status: 'grn', statusText: 'Optimal', trend: [28, 29, 30, 30, 31] },
+    { name: 'Center of Gravity', c1: '0.82m', c2: '0.85m', c3: '0.91m', avg: '0.86m', status: 'grn', statusText: 'Optimal', trend: [0.89, 0.88, 0.87, 0.87, 0.86] },
+    { name: 'Lateral Launch Vel.', c1: '3.4m/s', c2: '2.9m/s', c3: 'N/A', avg: '3.1m/s', status: 'amb', statusText: 'Developing', trend: [2.8, 2.9, 3.0, 3.0, 3.1] },
+    { name: 'Dive Extension', c1: '1.82m', c2: '1.65m', c3: 'N/A', avg: '1.74m', status: 'grn', statusText: 'Optimal', trend: [1.60, 1.65, 1.68, 1.70, 1.74] },
+    { name: 'Set-to-Dive Delay', c1: '130ms', c2: '148ms', c3: 'N/A', avg: '139ms', status: 'amb', statusText: 'Developing', trend: [160, 155, 150, 145, 139] },
+  ];
+  metrics.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="nm">' + m.name + '</td><td>' + m.c1 + '</td><td>' + m.c2 + '</td><td>' + m.c3 + '</td><td style="font-weight:700;font-family:var(--mono)">' + m.avg + '</td><td><span class="status-ind"><span class="dot ' + m.status + '"></span>' + m.statusText + '</span></td><td class="spark-cell"><canvas id="sp-' + m.name.replace(/[\s.]/g, '') + '"></canvas></td>';
+    body.appendChild(tr);
+    requestAnimationFrame(() => {
+      const canvas = document.getElementById('sp-' + m.name.replace(/[\s.]/g, ''));
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * 2;
+      canvas.height = 48;
+      ctx.scale(2, 1);
+      const w = rect.width, h = 24, data = m.trend;
+      const min = Math.min(...data) * 0.95, max = Math.max(...data) * 1.05, range = max - min || 1;
+      ctx.strokeStyle = m.status === 'grn' ? '#16A34A' : '#D97706';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const x = (i / (data.length - 1)) * w;
+        const y = h - ((v - min) / range) * (h - 4);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      const lx = w, ly = h - ((data[data.length - 1] - min) / range) * (h - 4);
+      ctx.fillStyle = m.status === 'grn' ? '#16A34A' : '#D97706';
+      ctx.beginPath(); ctx.arc(lx, ly, 2.5, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+})();
+</script>
+</body>
+</html>

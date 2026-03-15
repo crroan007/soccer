@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOALIE COACH AI — Performance Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-primary:#0a0a0b;
+  --bg-secondary:#111113;
+  --bg-tertiary:#18181b;
+  --bg-elevated:#1e1e21;
+  --border-subtle:#27272a;
+  --border-medium:#3f3f46;
+  --text-primary:#fafafa;
+  --text-secondary:#a1a1aa;
+  --text-tertiary:#71717a;
+  --accent-green:#22c55e;
+  --accent-green-dim:rgba(34,197,94,.12);
+  --accent-amber:#f59e0b;
+  --accent-amber-dim:rgba(245,158,11,.12);
+  --accent-red:#ef4444;
+  --accent-red-dim:rgba(239,68,68,.12);
+  --accent-blue:#3b82f6;
+  --accent-blue-dim:rgba(59,130,246,.12);
+  --accent-cyan:#06b6d4;
+  --accent-cyan-dim:rgba(6,182,212,.10);
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',system-ui,-apple-system,sans-serif;
+}
+html{font-size:15px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{
+  font-family:var(--sans);
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  line-height:1.5;
+  min-height:100vh;
+}
+
+/* ── LAYOUT SHELL ── */
+.app-shell{display:grid;grid-template-columns:240px 1fr;grid-template-rows:48px 1fr;min-height:100vh}
+.titlebar{
+  grid-column:1/-1;
+  background:var(--bg-secondary);
+  border-bottom:1px solid var(--border-subtle);
+  display:flex;
+  align-items:center;
+  padding:0 16px;
+  gap:12px;
+  -webkit-app-region:drag;
+  user-select:none;
+}
+.titlebar .logo{
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:.7rem;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--accent-green);
+}
+.titlebar .sep{width:1px;height:16px;background:var(--border-subtle)}
+.titlebar .title{font-size:.75rem;font-weight:500;color:var(--text-secondary)}
+.titlebar .spacer{flex:1}
+.titlebar .window-controls{display:flex;gap:8px}
+.titlebar .window-controls span{
+  width:12px;height:12px;
+  background:var(--border-medium);
+  display:block;
+}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--bg-secondary);
+  border-right:1px solid var(--border-subtle);
+  padding:20px 0;
+  overflow-y:auto;
+}
+.sidebar .nav-group{margin-bottom:24px}
+.sidebar .nav-label{
+  font-family:var(--mono);
+  font-size:.6rem;
+  font-weight:600;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--text-tertiary);
+  padding:0 20px;
+  margin-bottom:8px;
+}
+.sidebar .nav-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:7px 20px;
+  font-size:.8rem;
+  font-weight:500;
+  color:var(--text-secondary);
+  cursor:pointer;
+  border-left:2px solid transparent;
+  transition:all .15s ease;
+}
+.sidebar .nav-item:hover{
+  color:var(--text-primary);
+  background:var(--bg-tertiary);
+}
+.sidebar .nav-item.active{
+  color:var(--accent-green);
+  border-left-color:var(--accent-green);
+  background:var(--accent-green-dim);
+}
+.sidebar .nav-item .dot{
+  width:6px;height:6px;
+  background:currentColor;
+  flex-shrink:0;
+}
+.sidebar .meta-block{
+  padding:16px 20px;
+  border-top:1px solid var(--border-subtle);
+  margin-top:auto;
+}
+.sidebar .meta-row{
+  display:flex;
+  justify-content:space-between;
+  font-size:.7rem;
+  margin-bottom:6px;
+}
+.sidebar .meta-row .label{color:var(--text-tertiary);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:.6rem}
+.sidebar .meta-row .value{color:var(--text-secondary);font-weight:500}
+
+/* ── MAIN CONTENT ── */
+.main{
+  overflow-y:auto;
+  padding:32px;
+  display:flex;
+  flex-direction:column;
+  gap:28px;
+}
+
+/* ── HEADER STRIP ── */
+.header-strip{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  padding-bottom:24px;
+  border-bottom:1px solid var(--border-subtle);
+}
+.header-strip .keeper-info h1{
+  font-size:1.8rem;
+  font-weight:800;
+  letter-spacing:-.03em;
+  line-height:1.1;
+}
+.header-strip .keeper-info h1 span{color:var(--accent-green)}
+.header-strip .keeper-info .subtitle{
+  font-size:.8rem;
+  color:var(--text-tertiary);
+  margin-top:6px;
+  font-family:var(--mono);
+  letter-spacing:.04em;
+}
+.header-strip .score-block{text-align:right}
+.header-strip .score-block .big-score{
+  font-size:3rem;
+  font-weight:900;
+  line-height:1;
+  letter-spacing:-.04em;
+}
+.header-strip .score-block .big-score.green{color:var(--accent-green)}
+.header-strip .score-block .score-label{
+  font-size:.65rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--text-tertiary);
+  margin-top:4px;
+}
+
+/* ── METRIC STRIP ── */
+.metric-strip{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:1px;
+  background:var(--border-subtle);
+  border:1px solid var(--border-subtle);
+}
+.metric-strip .m-cell{
+  background:var(--bg-secondary);
+  padding:16px 20px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.metric-strip .m-cell .m-label{
+  font-size:.6rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--text-tertiary);
+}
+.metric-strip .m-cell .m-value{
+  font-size:1.4rem;
+  font-weight:700;
+  letter-spacing:-.02em;
+}
+.metric-strip .m-cell .m-delta{
+  font-size:.65rem;
+  font-family:var(--mono);
+  font-weight:500;
+}
+.m-delta.up{color:var(--accent-green)}
+.m-delta.down{color:var(--accent-red)}
+
+/* ── SECTION HEADERS ── */
+.section-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:4px;
+}
+.section-head h2{
+  font-size:.95rem;
+  font-weight:700;
+  letter-spacing:-.01em;
+}
+.section-head .tag{
+  font-size:.55rem;
+  font-family:var(--mono);
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  padding:3px 8px;
+  border:1px solid var(--border-medium);
+  color:var(--text-tertiary);
+}
+.section-head .line{flex:1;height:1px;background:var(--border-subtle)}
+
+/* ── CLIP ANALYSIS GRID ── */
+.clips-grid{display:flex;flex-direction:column;gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle)}
+.clip-row{
+  display:grid;
+  grid-template-columns:64px 1fr 200px 120px;
+  background:var(--bg-secondary);
+  transition:background .12s ease;
+}
+.clip-row:hover{background:var(--bg-tertiary)}
+.clip-row .clip-id{
+  padding:20px 16px;
+  font-family:var(--mono);
+  font-size:.7rem;
+  font-weight:600;
+  color:var(--accent-green);
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  border-right:1px solid var(--border-subtle);
+}
+.clip-row .clip-body{padding:20px 24px}
+.clip-row .clip-body .clip-title{
+  font-size:.85rem;
+  font-weight:700;
+  margin-bottom:4px;
+}
+.clip-row .clip-body .clip-assessment{
+  font-size:.7rem;
+  font-family:var(--mono);
+  color:var(--accent-green);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:8px;
+  display:flex;align-items:center;gap:6px;
+}
+.clip-row .clip-body .clip-assessment .pulse{
+  width:6px;height:6px;background:var(--accent-green);
+  animation:pulse 2s ease infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.clip-row .clip-body .clip-text{
+  font-size:.78rem;
+  color:var(--text-secondary);
+  line-height:1.6;
+}
+.clip-row .clip-metrics{
+  padding:20px 16px;
+  border-left:1px solid var(--border-subtle);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  justify-content:center;
+}
+.clip-row .clip-metrics .cm{display:flex;flex-direction:column;gap:2px}
+.clip-row .clip-metrics .cm .cm-label{font-size:.55rem;font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--text-tertiary)}
+.clip-row .clip-metrics .cm .cm-value{font-size:.85rem;font-weight:700}
+.clip-row .clip-rating{
+  padding:20px 16px;
+  border-left:1px solid var(--border-subtle);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:1.1rem;
+}
+
+/* ── CHARTS AREA ── */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle)}
+.chart-panel{
+  background:var(--bg-secondary);
+  padding:24px;
+}
+.chart-panel .chart-title{
+  font-size:.65rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--text-tertiary);
+  margin-bottom:16px;
+}
+.chart-panel canvas{width:100%!important;max-height:260px}
+
+/* ── SCOUT REPORT ── */
+.scout-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle)}
+.scout-card{background:var(--bg-secondary);padding:28px}
+.scout-card .sc-badge{
+  font-size:.55rem;
+  font-family:var(--mono);
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  padding:4px 10px;
+  display:inline-block;
+  margin-bottom:12px;
+}
+.scout-card .sc-badge.strength{color:var(--accent-green);border:1px solid rgba(34,197,94,.3);background:var(--accent-green-dim)}
+.scout-card .sc-badge.develop{color:var(--accent-amber);border:1px solid rgba(245,158,11,.3);background:var(--accent-amber-dim)}
+.scout-card h3{font-size:1rem;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+.scout-card p{font-size:.8rem;color:var(--text-secondary);line-height:1.65}
+
+/* ── COMPARISON TABLE ── */
+.comp-table{width:100%;border-collapse:collapse;border:1px solid var(--border-subtle)}
+.comp-table th,.comp-table td{
+  padding:12px 16px;
+  text-align:left;
+  border:1px solid var(--border-subtle);
+  font-size:.78rem;
+}
+.comp-table th{
+  background:var(--bg-tertiary);
+  font-family:var(--mono);
+  font-size:.6rem;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--text-tertiary);
+  font-weight:600;
+}
+.comp-table td{background:var(--bg-secondary)}
+.comp-table .metric-name{font-weight:600;color:var(--text-primary)}
+.comp-table .highlight{color:var(--accent-green);font-weight:700}
+
+/* ── DRILL CARDS ── */
+.drills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border-subtle);border:1px solid var(--border-subtle)}
+.drill-card{
+  background:var(--bg-secondary);
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  transition:background .12s ease;
+}
+.drill-card:hover{background:var(--bg-tertiary)}
+.drill-card .drill-code{
+  font-family:var(--mono);
+  font-size:.65rem;
+  font-weight:600;
+  color:var(--accent-cyan);
+  letter-spacing:.06em;
+}
+.drill-card .drill-name{font-size:.9rem;font-weight:700}
+.drill-card .drill-desc{font-size:.75rem;color:var(--text-secondary);line-height:1.6}
+.drill-card .drill-tags{display:flex;gap:6px;flex-wrap:wrap}
+.drill-card .drill-tags span{
+  font-size:.55rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  padding:3px 8px;
+  border:1px solid var(--border-medium);
+  color:var(--text-tertiary);
+}
+.drill-card .drill-diff{
+  font-size:.6rem;
+  font-family:var(--mono);
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid var(--border-subtle);
+}
+.drill-card .drill-diff.hard{color:var(--accent-red)}
+.drill-card .drill-diff.med{color:var(--accent-amber)}
+.drill-card .drill-diff.easy{color:var(--accent-green)}
+
+/* ── PROGRESSION PANEL ── */
+.progression-panel{
+  border:1px solid var(--border-subtle);
+  background:var(--bg-secondary);
+  padding:28px;
+}
+.progression-panel .prog-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:1px;
+  background:var(--border-subtle);
+  border:1px solid var(--border-subtle);
+  margin-top:16px;
+}
+.progression-panel .prog-cell{
+  background:var(--bg-tertiary);
+  padding:16px;
+  text-align:center;
+}
+.progression-panel .prog-cell .prog-session{
+  font-size:.55rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--text-tertiary);
+  margin-bottom:6px;
+}
+.progression-panel .prog-cell .prog-score{
+  font-size:1.3rem;
+  font-weight:800;
+}
+.progression-panel .prog-cell .prog-date{
+  font-size:.6rem;
+  color:var(--text-tertiary);
+  margin-top:4px;
+}
+.progression-panel .prog-cell.current{
+  background:var(--bg-elevated);
+  border-bottom:2px solid var(--accent-green);
+}
+
+/* ── FOOTER ── */
+.report-footer{
+  padding:20px 0;
+  border-top:1px solid var(--border-subtle);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.report-footer .footer-left{
+  font-size:.65rem;
+  font-family:var(--mono);
+  color:var(--text-tertiary);
+  letter-spacing:.06em;
+}
+.report-footer .footer-right{
+  font-size:.6rem;
+  font-family:var(--mono);
+  color:var(--text-tertiary);
+  text-transform:uppercase;
+  letter-spacing:.1em;
+}
+
+/* ── ANIMATIONS ── */
+.fade-in{opacity:0;transform:translateY(8px);animation:fadeIn .4s ease forwards}
+@keyframes fadeIn{to{opacity:1;transform:translateY(0)}}
+.fade-in:nth-child(1){animation-delay:.05s}
+.fade-in:nth-child(2){animation-delay:.1s}
+.fade-in:nth-child(3){animation-delay:.15s}
+.fade-in:nth-child(4){animation-delay:.2s}
+.fade-in:nth-child(5){animation-delay:.25s}
+.fade-in:nth-child(6){animation-delay:.3s}
+.fade-in:nth-child(7){animation-delay:.35s}
+.fade-in:nth-child(8){animation-delay:.4s}
+.fade-in:nth-child(9){animation-delay:.45s}
+
+/* ── HEAT MAP ── */
+.heatmap-container{position:relative;width:100%;aspect-ratio:2/1.2;background:var(--bg-tertiary);border:1px solid var(--border-medium);overflow:hidden}
+.heatmap-container .goal-frame{
+  position:absolute;
+  top:8%;left:10%;right:10%;bottom:12%;
+  border:2px solid var(--border-medium);
+}
+.heatmap-container .goal-label{
+  position:absolute;
+  bottom:4px;left:50%;transform:translateX(-50%);
+  font-size:.5rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--text-tertiary);
+}
+.heat-zone{
+  position:absolute;
+  transition:opacity .3s ease;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg-primary)}
+::-webkit-scrollbar-thumb{background:var(--border-medium)}
+::-webkit-scrollbar-thumb:hover{background:var(--text-tertiary)}
+
+/* ── BIOMECHANICS TABLE ── */
+.bio-table{width:100%;border-collapse:collapse;border:1px solid var(--border-subtle)}
+.bio-table th,.bio-table td{padding:10px 16px;text-align:left;border:1px solid var(--border-subtle);font-size:.75rem}
+.bio-table th{
+  background:var(--bg-tertiary);
+  font-family:var(--mono);
+  font-size:.58rem;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--text-tertiary);
+  font-weight:600;
+}
+.bio-table td{background:var(--bg-secondary)}
+.bio-table .sparkline-cell{position:relative;min-width:100px}
+.bio-table .sparkline-cell canvas{width:100%!important;height:28px!important}
+.status-dot{display:inline-block;width:6px;height:6px;margin-right:6px}
+.status-dot.green{background:var(--accent-green)}
+.status-dot.amber{background:var(--accent-amber)}
+.status-dot.red{background:var(--accent-red)}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TITLEBAR -->
+  <div class="titlebar">
+    <span class="logo">Goalie Coach AI</span>
+    <span class="sep"></span>
+    <span class="title">Performance Analysis Report — Session POC-DESKTOP-001</span>
+    <span class="spacer"></span>
+    <div class="window-controls"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-group">
+      <div class="nav-label">Report</div>
+      <div class="nav-item active"><span class="dot"></span> Overview</div>
+      <div class="nav-item"><span class="dot"></span> Clip Analysis</div>
+      <div class="nav-item"><span class="dot"></span> Skill Profile</div>
+      <div class="nav-item"><span class="dot"></span> Biomechanics</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Insights</div>
+      <div class="nav-item"><span class="dot"></span> Scout Report</div>
+      <div class="nav-item"><span class="dot"></span> Peer Comparison</div>
+      <div class="nav-item"><span class="dot"></span> Progression</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Training</div>
+      <div class="nav-item"><span class="dot"></span> Prescribed Drills</div>
+    </div>
+    <div class="meta-block">
+      <div class="meta-row"><span class="label">Keeper</span><span class="value">#19</span></div>
+      <div class="meta-row"><span class="label">Date</span><span class="value">Mar 15, 2026</span></div>
+      <div class="meta-row"><span class="label">Match</span><span class="value">POC-001</span></div>
+      <div class="meta-row"><span class="label">Engine</span><span class="value">v2.1.0</span></div>
+      <div class="meta-row"><span class="label">Model</span><span class="value">Gemini 3 Pro</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- HEADER -->
+    <div class="header-strip fade-in">
+      <div class="keeper-info">
+        <h1>Goalie <span>#19</span></h1>
+        <div class="subtitle">Alpha Test · Desktop Soccer Footage · 3 Clips Analyzed</div>
+      </div>
+      <div class="score-block">
+        <div class="big-score green">88</div>
+        <div class="score-label">Overall Session Score</div>
+      </div>
+    </div>
+
+    <!-- METRIC STRIP -->
+    <div class="metric-strip fade-in">
+      <div class="m-cell">
+        <span class="m-label">Save Rate</span>
+        <span class="m-value">100%</span>
+        <span class="m-delta up">3/3 ATTEMPTS</span>
+      </div>
+      <div class="m-cell">
+        <span class="m-label">Avg Reaction</span>
+        <span class="m-value">0.34s</span>
+        <span class="m-delta up">↓ 0.08s vs avg</span>
+      </div>
+      <div class="m-cell">
+        <span class="m-label">Positioning</span>
+        <span class="m-value">91</span>
+        <span class="m-delta up">↑ 4 pts</span>
+      </div>
+      <div class="m-cell">
+        <span class="m-label">Aerial Wins</span>
+        <span class="m-value">1/1</span>
+        <span class="m-delta up">100%</span>
+      </div>
+      <div class="m-cell">
+        <span class="m-label">Distribution</span>
+        <span class="m-value">82</span>
+        <span class="m-delta down">↓ 2 pts</span>
+      </div>
+    </div>
+
+    <!-- CLIP ANALYSIS -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Clip Analysis</h2>
+        <span class="tag">3 Events</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="clips-grid fade-in">
+      <div class="clip-row">
+        <div class="clip-id">C-01</div>
+        <div class="clip-body">
+          <div class="clip-title">1v1 Encounter</div>
+          <div class="clip-assessment"><span class="pulse"></span> High-Quality Save</div>
+          <div class="clip-text">Keeper effectively closes down the angle by rushing the attacker at the edge of the 6-yard box. Maintained a low "ready" posture and transitioned into a textbook spread-block. Zero hesitation on the initial trigger — the commitment was immediate and decisive. Attacker was forced into a rushed, low-percentage shot.</div>
+        </div>
+        <div class="clip-metrics">
+          <div class="cm"><span class="cm-label">Reaction Time</span><span class="cm-value">0.28s</span></div>
+          <div class="cm"><span class="cm-label">Close-down Speed</span><span class="cm-value">6.2 m/s</span></div>
+          <div class="cm"><span class="cm-label">Angle Reduction</span><span class="cm-value">78%</span></div>
+        </div>
+        <div class="clip-rating" style="color:var(--accent-green)">5.0</div>
+      </div>
+      <div class="clip-row">
+        <div class="clip-id">C-02</div>
+        <div class="clip-body">
+          <div class="clip-title">Positioning & Shot Stopping</div>
+          <div class="clip-assessment"><span class="pulse"></span> Solid Handling</div>
+          <div class="clip-text">Starting position was 2 yards off the goal line, allowing for optimal coverage of both the near post and central shot angles. Clean catch with "W" hand shape — fully absorbed the impact with no rebounds. Footwork showed controlled small steps maintaining balance throughout the set position.</div>
+        </div>
+        <div class="clip-metrics">
+          <div class="cm"><span class="cm-label">Reaction Time</span><span class="cm-value">0.36s</span></div>
+          <div class="cm"><span class="cm-label">Positional Score</span><span class="cm-value">94/100</span></div>
+          <div class="cm"><span class="cm-label">Catch Security</span><span class="cm-value">100%</span></div>
+        </div>
+        <div class="clip-rating" style="color:var(--accent-green)">4.0</div>
+      </div>
+      <div class="clip-row">
+        <div class="clip-id">C-03</div>
+        <div class="clip-body">
+          <div class="clip-title">High-Ball Claim</div>
+          <div class="clip-assessment"><span class="pulse"></span> Safe Claim</div>
+          <div class="clip-text">Successfully identified the flight of the cross early and adjusted footwork rapidly to meet the ball at its zenith. High-point catch while maintaining spatial awareness of surrounding players. Dominant body positioning established through an assertive forward jump path — no hesitation despite traffic in the box.</div>
+        </div>
+        <div class="clip-metrics">
+          <div class="cm"><span class="cm-label">Reaction Time</span><span class="cm-value">0.38s</span></div>
+          <div class="cm"><span class="cm-label">Jump Height</span><span class="cm-value">0.48m</span></div>
+          <div class="cm"><span class="cm-label">Catch Height</span><span class="cm-value">2.31m</span></div>
+        </div>
+        <div class="clip-rating" style="color:var(--accent-green)">4.0</div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Skill Profile & Positioning</h2>
+        <span class="tag">Analytics</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="charts-row fade-in">
+      <div class="chart-panel">
+        <div class="chart-title">Skill Radar — Session vs. Baseline</div>
+        <canvas id="radarChart"></canvas>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-title">Positional Heat Map — Goal Face Coverage</div>
+        <div class="heatmap-container" id="heatmap">
+          <div class="goal-frame"></div>
+          <span class="goal-label">Goal Face · 7.32m × 2.44m</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BIOMECHANICS -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Biomechanical Analysis</h2>
+        <span class="tag">Pose Estimation</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="fade-in">
+      <table class="bio-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Clip 1</th>
+            <th>Clip 2</th>
+            <th>Clip 3</th>
+            <th>Session Avg</th>
+            <th>Status</th>
+            <th style="min-width:120px">Trend (5 Sessions)</th>
+          </tr>
+        </thead>
+        <tbody id="bioTableBody">
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SCOUT REPORT -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Scout Report</h2>
+        <span class="tag">AI Generated</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="scout-grid fade-in">
+      <div class="scout-card">
+        <span class="sc-badge strength">Key Strength</span>
+        <h3>Proactive Aggression</h3>
+        <p>In 1v1 situations, this goalkeeper shows zero hesitation. They effectively "shorten the field" for the striker, forcing a rushed decision. The close-down speed of 6.2 m/s is in the 92nd percentile for this age group. This presence and willingness to challenge the shooter is an elite trait — the kind of instinct that separates academy-level keepers from recreational ones. Continue reinforcing this behavior; the data shows consistent improvement across sessions.</p>
+      </div>
+      <div class="scout-card">
+        <span class="sc-badge develop">Area to Develop</span>
+        <h3>Lateral Explosion</h3>
+        <p>While positioning is sound, the initial "set" step before the dive could be more explosive. Current lateral launch velocity sits at 3.1 m/s — the age-group benchmark is 3.8 m/s. Working on plyometric power (lateral bounds, depth jumps) will help turn "solid saves" into "spectacular fingertip saves" on balls aimed at the far corners. The biomechanical data shows a 140ms delay between the set step and full extension — reducing this by 40ms would materially improve far-post coverage.</p>
+      </div>
+    </div>
+
+    <!-- PEER COMPARISON -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Peer Comparison</h2>
+        <span class="tag">Benchmarks</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="fade-in">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Goalie #19</th>
+            <th>Age Group Avg</th>
+            <th>Elite Benchmark</th>
+            <th>Percentile</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="metric-name">Reaction Time</td>
+            <td class="highlight">0.34s</td>
+            <td>0.42s</td>
+            <td>0.28s</td>
+            <td class="highlight">82nd</td>
+          </tr>
+          <tr>
+            <td class="metric-name">Save %</td>
+            <td class="highlight">100%</td>
+            <td>68%</td>
+            <td>82%</td>
+            <td class="highlight">97th</td>
+          </tr>
+          <tr>
+            <td class="metric-name">Positioning Score</td>
+            <td class="highlight">91</td>
+            <td>74</td>
+            <td>89</td>
+            <td class="highlight">90th</td>
+          </tr>
+          <tr>
+            <td class="metric-name">1v1 Close-down (m/s)</td>
+            <td class="highlight">6.2</td>
+            <td>4.8</td>
+            <td>6.5</td>
+            <td class="highlight">92nd</td>
+          </tr>
+          <tr>
+            <td class="metric-name">Lateral Velocity (m/s)</td>
+            <td>3.1</td>
+            <td>3.0</td>
+            <td>3.8</td>
+            <td>54th</td>
+          </tr>
+          <tr>
+            <td class="metric-name">Aerial Claim Rate</td>
+            <td class="highlight">100%</td>
+            <td>62%</td>
+            <td>85%</td>
+            <td class="highlight">96th</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- DRILLS -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Prescribed Drills</h2>
+        <span class="tag">Training Program</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="drills-grid fade-in">
+      <div class="drill-card">
+        <span class="drill-code">D-04</span>
+        <span class="drill-name">The Charging Lion</span>
+        <span class="drill-desc">1v1 closing speed drill. Simulates breakaway scenarios from varying distances. Focus on trigger timing, body shape during the approach, and spread-block execution at the point of contact.</span>
+        <div class="drill-tags">
+          <span>Speed</span>
+          <span>1v1</span>
+          <span>Decision Making</span>
+        </div>
+        <span class="drill-diff hard">Difficulty: Advanced</span>
+      </div>
+      <div class="drill-card">
+        <span class="drill-code">P-12</span>
+        <span class="drill-name">Lateral Box Jumps</span>
+        <span class="drill-desc">Plyometric lateral explosion drill. Alternating single-leg bounds over 30cm boxes with immediate dive simulation. Targets the weak lateral launch velocity identified in this session's biomechanics.</span>
+        <div class="drill-tags">
+          <span>Plyometrics</span>
+          <span>Power</span>
+          <span>Agility</span>
+        </div>
+        <span class="drill-diff med">Difficulty: Intermediate</span>
+      </div>
+      <div class="drill-card">
+        <span class="drill-code">H-02</span>
+        <span class="drill-name">Cross Collision</span>
+        <span class="drill-desc">High-ball claiming under physical pressure. Coach delivers crosses while training partners contest aerially. Develops timing, assertive jump path, and catch security in crowded box situations.</span>
+        <div class="drill-tags">
+          <span>Aerial</span>
+          <span>Handling</span>
+          <span>Physicality</span>
+        </div>
+        <span class="drill-diff med">Difficulty: Intermediate</span>
+      </div>
+    </div>
+
+    <!-- PROGRESSION -->
+    <div class="fade-in">
+      <div class="section-head">
+        <h2>Session Progression</h2>
+        <span class="tag">5-Session Trend</span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <div class="progression-panel fade-in">
+      <div class="chart-title" style="font-size:.65rem;font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--text-tertiary)">Overall Score Trend</div>
+      <div class="prog-grid">
+        <div class="prog-cell">
+          <div class="prog-session">Session 1</div>
+          <div class="prog-score" style="color:var(--accent-amber)">71</div>
+          <div class="prog-date">Feb 12</div>
+        </div>
+        <div class="prog-cell">
+          <div class="prog-session">Session 2</div>
+          <div class="prog-score" style="color:var(--accent-amber)">75</div>
+          <div class="prog-date">Feb 19</div>
+        </div>
+        <div class="prog-cell">
+          <div class="prog-session">Session 3</div>
+          <div class="prog-score" style="color:var(--accent-green)">82</div>
+          <div class="prog-date">Feb 28</div>
+        </div>
+        <div class="prog-cell">
+          <div class="prog-session">Session 4</div>
+          <div class="prog-score" style="color:var(--accent-green)">84</div>
+          <div class="prog-date">Mar 7</div>
+        </div>
+        <div class="prog-cell current">
+          <div class="prog-session">Current</div>
+          <div class="prog-score" style="color:var(--accent-green)">88</div>
+          <div class="prog-date">Mar 15</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="report-footer fade-in">
+      <div class="footer-left">Report generated by Goalie Coach AI v2.1.0 · Gemini 3 Pro · March 15, 2026 19:04 EDT</div>
+      <div class="footer-right">Confidential · Internal Use Only</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── RADAR CHART ──
+const radarCtx = document.getElementById('radarChart').getContext('2d');
+new Chart(radarCtx, {
+  type: 'radar',
+  data: {
+    labels: ['Reflexes', 'Positioning', 'Aerial', '1v1 Closing', 'Distribution', 'Communication'],
+    datasets: [
+      {
+        label: 'This Session',
+        data: [88, 91, 85, 95, 82, 78],
+        backgroundColor: 'rgba(34,197,94,.1)',
+        borderColor: '#22c55e',
+        borderWidth: 2,
+        pointBackgroundColor: '#22c55e',
+        pointRadius: 3,
+        pointHoverRadius: 5,
+      },
+      {
+        label: 'Baseline (5-Sess Avg)',
+        data: [80, 87, 80, 90, 84, 76],
+        backgroundColor: 'rgba(113,113,122,.06)',
+        borderColor: '#52525b',
+        borderWidth: 1,
+        borderDash: [4, 4],
+        pointBackgroundColor: '#52525b',
+        pointRadius: 2,
+        pointHoverRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    scales: {
+      r: {
+        beginAtZero: true,
+        max: 100,
+        ticks: {
+          stepSize: 20,
+          color: '#3f3f46',
+          backdropColor: 'transparent',
+          font: { family: "'JetBrains Mono'", size: 9 }
+        },
+        grid: { color: '#27272a' },
+        angleLines: { color: '#27272a' },
+        pointLabels: {
+          color: '#a1a1aa',
+          font: { family: "'Inter'", size: 11, weight: '500' }
+        }
+      }
+    },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          color: '#a1a1aa',
+          font: { family: "'Inter'", size: 11 },
+          boxWidth: 12,
+          boxHeight: 2,
+          padding: 16,
+          usePointStyle: false,
+        }
+      }
+    }
+  }
+});
+
+// ── HEAT MAP ──
+(function buildHeatmap() {
+  const container = document.getElementById('heatmap');
+  const zones = [
+    { x: 15, y: 15, w: 22, h: 35, opacity: 0.7, color: '34,197,94' },
+    { x: 40, y: 20, w: 20, h: 45, opacity: 0.5, color: '34,197,94' },
+    { x: 62, y: 25, w: 20, h: 30, opacity: 0.3, color: '245,158,11' },
+    { x: 25, y: 55, w: 25, h: 25, opacity: 0.4, color: '34,197,94' },
+    { x: 55, y: 50, w: 18, h: 22, opacity: 0.2, color: '113,113,122' },
+    { x: 30, y: 10, w: 15, h: 20, opacity: 0.35, color: '59,130,246' },
+  ];
+  zones.forEach(z => {
+    const el = document.createElement('div');
+    el.className = 'heat-zone';
+    el.style.cssText = `left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;background:rgba(${z.color},${z.opacity});`;
+    container.appendChild(el);
+  });
+})();
+
+// ── BIOMECHANICS TABLE ──
+(function buildBioTable() {
+  const body = document.getElementById('bioTableBody');
+  const metrics = [
+    { name: 'Knee Flexion Angle', c1: '142°', c2: '138°', c3: '145°', avg: '141.7°', status: 'green', trend: [135, 138, 140, 139, 141.7] },
+    { name: 'Hip Hinge Depth', c1: '34cm', c2: '31cm', c3: '28cm', avg: '31cm', status: 'green', trend: [28, 29, 30, 30, 31] },
+    { name: 'Center of Gravity (Y)', c1: '0.82m', c2: '0.85m', c3: '0.91m', avg: '0.86m', status: 'green', trend: [0.89, 0.88, 0.87, 0.87, 0.86] },
+    { name: 'Lateral Launch Velocity', c1: '3.4m/s', c2: '2.9m/s', c3: 'N/A', avg: '3.1m/s', status: 'amber', trend: [2.8, 2.9, 3.0, 3.0, 3.1] },
+    { name: 'Dive Extension Length', c1: '1.82m', c2: '1.65m', c3: 'N/A', avg: '1.74m', status: 'green', trend: [1.60, 1.65, 1.68, 1.70, 1.74] },
+    { name: 'Set-to-Dive Delay', c1: '130ms', c2: '148ms', c3: 'N/A', avg: '139ms', status: 'amber', trend: [160, 155, 150, 145, 139] },
+  ];
+  metrics.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:600">${m.name}</td>
+      <td>${m.c1}</td>
+      <td>${m.c2}</td>
+      <td>${m.c3}</td>
+      <td style="font-weight:700">${m.avg}</td>
+      <td><span class="status-dot ${m.status}"></span>${m.status === 'green' ? 'Optimal' : 'Developing'}</td>
+      <td class="sparkline-cell"><canvas id="spark-${m.name.replace(/\s/g,'')}"></canvas></td>
+    `;
+    body.appendChild(tr);
+    requestAnimationFrame(() => {
+      const canvas = document.getElementById('spark-' + m.name.replace(/\s/g, ''));
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * 2;
+      canvas.height = 56;
+      ctx.scale(2, 1);
+      const w = rect.width, h = 28;
+      const data = m.trend;
+      const min = Math.min(...data) * 0.95;
+      const max = Math.max(...data) * 1.05;
+      const range = max - min || 1;
+      ctx.strokeStyle = m.status === 'green' ? '#22c55e' : '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const x = (i / (data.length - 1)) * w;
+        const y = h - ((v - min) / range) * (h - 4);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      const lastX = w;
+      const lastY = h - ((data[data.length - 1] - min) / range) * (h - 4);
+      ctx.fillStyle = m.status === 'green' ? '#22c55e' : '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  });
+})();
+
+// ── SCROLL ANIMATIONS ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.animationPlayState = 'running';
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => {
+  el.style.animationPlayState = 'paused';
+  observer.observe(el);
+});
+
+// ── SIDEBAR NAV ──
+document.querySelectorAll('.sidebar .nav-item').forEach(item => {
+  item.addEventListener('click', function() {
+    document.querySelectorAll('.sidebar .nav-item').forEach(n => n.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

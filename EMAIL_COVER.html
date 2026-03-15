@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goalie Coach AI — Deliverable Package</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:#F8F8F7;color:#1A1A19;line-height:1.6;padding:40px 24px}
+.container{max-width:680px;margin:0 auto}
+.header{margin-bottom:32px;padding-bottom:24px;border-bottom:1px solid #E4E4E2}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.mark{width:28px;height:28px;background:#0D7C66;display:flex;align-items:center;justify-content:center}
+.mark svg{width:16px;height:16px;fill:white}
+.brand h1{font-size:1.1rem;font-weight:800;letter-spacing:-.02em}
+.date{font-size:.72rem;color:#9B9B9A;font-weight:500}
+.greeting{font-size:.88rem;margin-bottom:24px;color:#6B6B6A}
+.section{margin-bottom:28px}
+.section h2{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#9B9B9A;margin-bottom:10px}
+.file-row{display:flex;align-items:flex-start;gap:16px;padding:16px;background:#FFFFFF;border:1px solid #E4E4E2;margin-bottom:1px}
+.file-icon{width:36px;height:36px;background:#0D7C66;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.file-icon svg{width:18px;height:18px;fill:white}
+.file-icon.secondary{background:#E4E4E2}
+.file-icon.secondary svg{fill:#6B6B6A}
+.file-info h3{font-size:.85rem;font-weight:700;margin-bottom:2px}
+.file-info p{font-size:.72rem;color:#6B6B6A}
+.file-info .tag{display:inline-block;font-size:.52rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border:1px solid rgba(13,124,102,.25);color:#0D7C66;background:rgba(13,124,102,.06);margin-right:4px;margin-top:4px}
+.file-info .tag.ref{color:#9B9B9A;border-color:#E4E4E2;background:transparent}
+.instructions{background:#FFF;border:1px solid #E4E4E2;padding:20px;margin-bottom:28px}
+.instructions h3{font-size:.78rem;font-weight:700;margin-bottom:8px}
+.instructions ol{font-size:.78rem;color:#6B6B6A;padding-left:20px}
+.instructions li{margin-bottom:6px}
+.instructions code{font-size:.72rem;background:#F1F1EF;padding:1px 5px;font-family:ui-monospace,SFMono-Regular,monospace}
+.note{padding:16px;border-left:2px solid #0D7C66;background:rgba(13,124,102,.04);margin-bottom:28px}
+.note p{font-size:.78rem;color:#6B6B6A;line-height:1.6}
+.note strong{color:#1A1A19}
+.footer{padding-top:20px;border-top:1px solid #E4E4E2;font-size:.65rem;color:#9B9B9A;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></div>
+      <h1>Goalie Coach AI</h1>
+    </div>
+    <div class="date">Deliverable Package · March 15, 2026</div>
+  </div>
+
+  <p class="greeting">Evan — here's the v3 coaching workstation UI and everything needed to pick up where I left off. Three files attached, instructions below.</p>
+
+  <div class="section">
+    <h2>Deliverables</h2>
+    <div class="file-row">
+      <div class="file-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 2l5 5h-5V4zM6 20V4h6v7h6v9H6z"/></svg></div>
+      <div class="file-info">
+        <h3>v3_goalie_report.html</h3>
+        <p>The main deliverable. Open in any browser. Three-tab coaching workstation with film-room viewer, analytics report, and AI training prescriptions.</p>
+        <span class="tag">Primary</span><span class="tag">Self-Contained</span>
+      </div>
+    </div>
+    <div class="file-row">
+      <div class="file-icon" style="background:#0D7C66"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg></div>
+      <div class="file-info">
+        <h3>RAMP_UP_PROMPT.md</h3>
+        <p>Drop this into your AI assistant's context window. It contains the full architecture, design system (colors, typography, layout rules), data model, extension points, and competitive context. Your AI will be able to modify and extend the report immediately.</p>
+        <span class="tag">AI Context</span><span class="tag">Critical</span>
+      </div>
+    </div>
+    <div class="file-row">
+      <div class="file-icon secondary"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 2l5 5h-5V4zM6 20V4h6v7h6v9H6z"/></svg></div>
+      <div class="file-info">
+        <h3>v1ai_analysis_report (1).md</h3>
+        <p>The original v1 markdown output from the AI engine. Raw data source that the v3 UI is built on. Included for reference.</p>
+        <span class="tag ref">Reference</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="instructions">
+    <h3>How to Use the Ramp-Up Prompt</h3>
+    <ol>
+      <li>Open your AI coding assistant (Claude, Gemini, Cursor, etc.)</li>
+      <li>Copy the entire contents of <code>RAMP_UP_PROMPT.md</code></li>
+      <li>Paste it as the first message or system prompt in a new conversation</li>
+      <li>Then attach <code>v3_goalie_report.html</code> as a file</li>
+      <li>The AI will now understand the full design system, data model, and how to extend every section</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <p><strong>Design ground rules baked into the prompt:</strong> Light theme only. Zero rounded corners anywhere. Enterprise SaaS aesthetic (Linear/Notion, not sports tech). Monospace for data values. 1px structural borders, no shadows. Teal accent <code>#0D7C66</code>. These constraints are documented in the ramp-up so the AI won't deviate.</p>
+  </div>
+
+  <div class="section">
+    <h2>What the v3 Contains</h2>
+    <div class="file-row">
+      <div class="file-info" style="width:100%">
+        <p><strong>Session Tab</strong> — Film-room layout with clip viewer (60%), context panel (40%), and horizontal filmstrip. Clicking clips updates everything.</p>
+        <p style="margin-top:6px"><strong>Report Tab</strong> — Overall score (88), 5 KPIs, radar chart, goal-face shot map, scout cards, peer comparison table, biomechanics with trend sparklines, 5-session progression.</p>
+        <p style="margin-top:6px"><strong>Training Tab</strong> — AI diagnosis targeting specific biomechanical gaps, 3 prescribed drill cards with tags/difficulty, and a weekly schedule.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Goalie Coach AI · Alpha Deliverable · Confidential</span>
+    <span>Mar 15, 2026 · Gemini 3 Pro</span>
+  </div>
+</div>
+</body>
+</html>
